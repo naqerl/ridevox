@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0 — 2026-12-30
+
+Hard fork of Sovervox `31c40569394393817dd560e5fd8a8bc5bfd5a0f2` as Ridevox.
+
+- Distinct app name, package `app.ridevox.assistant`, and branding so the app installs beside upstream.
+- Headset `ACTION_VOICE_COMMAND` sessions open the Bluetooth voice link, capture from the headset mic, play to the headset, and release SCO afterwards.
+- AccessibilityService UI control with a 12-step / 90-second bound and an always-available Stop chip.
+- Deny-by-default app allowlist enforced in code for screen reads, screenshots, launches, and mid-task switches.
+- Direct music, media-key, and navigation tools stay first. Google Maps can request two-wheeler `mode=l`.
+- Separate OpenAI-compatible LLM, STT, and TTS base URLs, keys, and models. No vendor default.
+- Assistant service is not directBootAware.

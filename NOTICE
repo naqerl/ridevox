@@ -1,0 +1,18 @@
+Ridevox
+Copyright (C) 2026 Ridevox contributors
+
+This program is a hard fork of Sovervox:
+  https://github.com/JCKGH/Sovervox
+  imported from commit 31c40569394393817dd560e5fd8a8bc5bfd5a0f2
+
+Sovervox is Copyright (C) 2026 JCKGH and Sovervox contributors, GPL-3.0-only.
+
+Sovervox adapted parts of Robot v1.4.2:
+  Copyright (C) 2026 the Robot authors, GPL-3.0-only
+  https://github.com/picocryptfan/robot-assistant
+
+Ridevox is distributed under the GNU General Public License version 3 only.
+See LICENSE.
+
+Freedive (https://github.com/LarryWg/freedive, MIT) was considered as a
+reference for accessibility automation. No Freedive code is included.

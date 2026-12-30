@@ -1,0 +1,29 @@
+Ridevox is a voice assistant for GrapheneOS and other Android phones. Set it as the Default Digital Assistant to open it with the corner swipe, power button, headset button or from the lock screen.
+
+Point it at your own Nextcloud (CalDAV/CardDAV, Tasks), Joplin Server with E2EE, Home Assistant, SearXNG, or a model on your own box over Tailscale or LAN. Nothing requires those services; if you run them, Ridevox is built for you.
+
+ON-DEVICE VOICE
+- Wake-word detection runs on the phone. An optional voiceprint checks whether the speaker sounds like you.
+- Download Parakeet for local transcription and Kokoro or Kitten for spoken replies. If local transcription is off, unavailable or fails, the speech server you configure can receive the recording.
+- The wake-word and voice-activity models come with the app. The larger speech and voiceprint models download separately.
+
+MODEL SERVER AND INTEGRATIONS
+- Any OpenAI-compatible API: Venice, or your own vLLM, Ollama, llama.cpp, LiteLLM or MLX box over Tailscale or LAN.
+- Tool calling for contacts, calendars, reminders, notes (Joplin with native E2EE, Nextcloud Notes, or encrypted on-device notes), Home Assistant, media control, calls and SMS.
+
+SCREEN AWARENESS THAT RESPECTS PRIVACY
+- On-screen text and screenshots are attached to a turn while the phone is unlocked, and are never written to disk.
+- A denylist keeps password managers, 2FA apps, private messengers, banking/crypto apps and system Settings out of the model unless your wording asks about the screen.
+- Apps that set FLAG_SECURE are reported as hidden instead of silently empty.
+
+LOCK SCREEN AND PROMPT INJECTION
+- Control a named light, ordinary switch or thermostat without unlocking. Calls, SMS, locks, security alarms and routines wait for you to unlock and tap Continue. Unlocking alone does not run them.
+- Text that arrives from web pages, notifications or the screen is wrapped as untrusted and taints the session; a tainted tool call needs an on-device Approve/Cancel card.
+- Emergency numbers always go through ACTION_DIAL, never an automatic call.
+
+SECURE BY DEFAULT
+- API keys, tokens, notes and voiceprint embeddings encrypted with hardware-backed Android Keystore AES-256-GCM.
+- No backups, HTTPS-only networking with cleartext limited to loopback, no redirect following on any API client, pinned and SHA-256 verified model downloads.
+- No Google Play Services, no Firebase, no analytics, no account. There is no project server: traffic goes from your phone straight to the endpoint you configure.
+
+Requires Android 14+ on arm64. Go to Settings, add your endpoint and key, download the speech models, then set Ridevox as your Default Digital Assistant and enable both screen-reading switches.

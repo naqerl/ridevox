@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ridevox</string>
+    <string name="notification_listener_label">Ridevox Message Reader</string>
+    <string name="accessibility_service_description">Lets Ridevox read allowed apps and tap, type, or scroll when a direct command is not enough. Password fields are masked. Nothing is read until you allow the app.</string>
+</resources>
