@@ -8,12 +8,12 @@ ON-DEVICE VOICE
 - The wake-word and voice-activity models come with the app. The larger speech and voiceprint models download separately.
 
 MODEL SERVER AND INTEGRATIONS
-- Any OpenAI-compatible API: Venice, or your own vLLM, Ollama, llama.cpp, LiteLLM or MLX box over Tailscale or LAN.
+- Any OpenAI-compatible API: your own vLLM, Ollama, llama.cpp, LiteLLM or MLX box over Tailscale or LAN.
 - Tool calling for contacts, calendars, reminders, notes (Joplin with native E2EE, Nextcloud Notes, or encrypted on-device notes), Home Assistant, media control, calls and SMS.
 
 SCREEN AWARENESS THAT RESPECTS PRIVACY
-- On-screen text and screenshots are attached to a turn while the phone is unlocked, and are never written to disk.
-- A denylist keeps password managers, 2FA apps, private messengers, banking/crypto apps and system Settings out of the model unless your wording asks about the screen.
+- On-screen text and screenshots are attached to a turn while the phone is unlocked, and only for apps you allowed. Nothing is written to disk.
+- The allowlist starts empty. Ridevox itself and Android Settings stay off-limits to the model.
 - Apps that set FLAG_SECURE are reported as hidden instead of silently empty.
 
 LOCK SCREEN AND PROMPT INJECTION

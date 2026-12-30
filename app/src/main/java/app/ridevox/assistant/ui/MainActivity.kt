@@ -913,7 +913,7 @@ private fun SettingsScreen(
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        val knownWakePhrases = listOf("Hey Vox", "Hey Sover", "Hey Ridevox")
+        val knownWakePhrases = listOf("Hey Ridevox")
         // Keep a previously saved custom phrase visible/selected instead of silently rewriting it.
         val wakePhraseOptions = knownWakePhrases.toMutableList().apply {
             if (cfg.wakePhrase.isNotBlank() && none { it.equals(cfg.wakePhrase.trim(), ignoreCase = true) }) {
@@ -922,7 +922,7 @@ private fun SettingsScreen(
         }
         DropdownSelector(
             label = "Wake phrase (verified, on-device)",
-            selectedValue = cfg.wakePhrase.ifBlank { "Hey Vox" },
+            selectedValue = cfg.wakePhrase.ifBlank { "Hey Ridevox" },
             options = wakePhraseOptions,
             onSelect = { chosen ->
                 cfg = cfg.copy(wakePhrase = chosen)
@@ -1137,7 +1137,7 @@ private fun SettingsScreen(
         }
         voiceprintStatus?.let { InlineTestBanner(text = it, ok = voiceprintEnrolled) }
         Text(
-            "Built-in protections: lock-screen chat isolation, HA lock/alarm/cover gate, prompt-injection taint confirmation, sensitive-app screen denylist, and zero HTTP redirects.",
+            "Built-in protections: lock-screen chat isolation, HA lock/alarm/cover gate, prompt-injection taint confirmation, deny-by-default app allowlist, and zero HTTP redirects.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -467,26 +467,10 @@ class NotesClient(
 
     // ---- Local On-Device Private Notes (Android Keystore AES-256-GCM encrypted) ----
 
-    private fun legacyLocalFile(ctx: Context): File = File(ctx.filesDir, "voxa_local_notes.json")
-
     private fun loadLocalNotesJson(ctx: Context): JSONArray {
         val encrypted = SecretStore.read(ctx, ConfigStore.SECRET_LOCAL_NOTES)
         if (!encrypted.isNullOrBlank()) {
             return runCatching { JSONArray(encrypted) }.getOrDefault(JSONArray())
-        }
-        // Seamless one-time migration from legacy plaintext file -> Android Keystore AES-256-GCM
-        val legacy = legacyLocalFile(ctx)
-        if (legacy.isFile) {
-            val raw = runCatching { legacy.readText() }.getOrNull()
-            if (!raw.isNullOrBlank()) {
-                val parsed = runCatching { JSONArray(raw) }.getOrNull()
-                if (parsed != null) {
-                    SecretStore.save(ctx, ConfigStore.SECRET_LOCAL_NOTES, parsed.toString())
-                    runCatching { legacy.delete() }
-                    return parsed
-                }
-            }
-            runCatching { legacy.delete() }
         }
         return JSONArray()
     }
@@ -501,7 +485,6 @@ class NotesClient(
                 .put("updated_at", System.currentTimeMillis()),
         )
         SecretStore.save(ctx, ConfigStore.SECRET_LOCAL_NOTES, arr.toString())
-        runCatching { legacyLocalFile(ctx).delete() }
         "Saved local note '${title.trim()}'."
     }
 

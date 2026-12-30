@@ -51,7 +51,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *   created, so the overlay shows over the keyguard without the user touching the screen.
  * - Silero VAD gates the KWS model so CPU/battery stay low in quiet rooms, with a 1-second ring pre-roll
  *   so short leading words like "Hey" are never clipped.
- * - Pauses microphone capture immediately when Voxa's active voice turn starts (no dead-air recorder fight)
+ * - Pauses microphone capture immediately when Ridevox's active voice turn starts (no dead-air recorder fight)
  *   and resumes automatically once the turn completes.
  */
 class WakeWordService : Service() {
@@ -309,7 +309,7 @@ class WakeWordService : Service() {
         val cfg = ConfigStore.load(applicationContext)
         val phrase = cfg.wakePhrase.ifBlank { "Hey Ridevox" }
         // Build keyword lines including common phonetic/ASR variants so rare names like
-        // "Hey Voxa" or "Hey Graphene" trigger reliably across accents and speakers.
+        // "Hey Ridevox" or "Hey Graphene" trigger reliably across accents and speakers.
         val variants = WakePhraseEncoder.expandVariants(phrase)
         // Short 2-word wake phrases need a more responsive KWS frontier than long ones: tune the
         // preset sensitivity down (and the keyword boost up) before handing it to sherpa-onnx.
@@ -771,7 +771,7 @@ class WakeWordService : Service() {
                                 }
                             } else if ((!speech && seen - maxOf(lastSpeech, lastEnergy) > HANGOVER_SAMPLES) || (nowLoopMs - streamOpenedAtMs > 8_000L)) {
                                 // Also cap any single KWS stream at 8s so continuous room noise / TV
-                                // never lets the zipformer beam drift stale and ignore "Hey Voxa"!
+                                // never lets the zipformer beam drift stale and ignore "Hey Ridevox"!
                                 // The hangover counts level as well as VAD, or a stream opened by a
                                 // far-field phrase would be torn down on the very next frame.
                                 activeStream.release()
@@ -928,11 +928,11 @@ class WakeWordBootReceiver : BroadcastReceiver() {
 }
 
 /**
- * Sensitivity → concrete KWS frontier for short 2-word wake phrases ("Hey Vox").
+ * Sensitivity → concrete KWS frontier for short 2-word wake phrases ("Hey Ridevox").
  *
  * The stored preset is scaled down before it reaches sherpa-onnx because a 2-word phrase produces a
  * much weaker partial-phrase score than a long one, so the raw preset left clear utterances below the
- * threshold (live Pixel logs: clear "Hey Vox" at rms=324..1082 never crossed 0.25f). If the owner
+ * threshold (live Pixel logs: clear "Hey Ridevox" at rms=324..1082 never crossed 0.25f). If the owner
  * voiceprint is enabled it still filters false positives afterwards, so the extra sensitivity is safe.
  *
  * Legacy saved values keep working: the threshold is scaled from whatever was stored, so 0.25 → 0.1875,

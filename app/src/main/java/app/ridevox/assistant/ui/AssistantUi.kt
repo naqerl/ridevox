@@ -553,9 +553,9 @@ fun AssistantChatPane(
             }
         }
 
-        // Screen context is fully automatic (attached whenever available and the app isn't denylisted),
-        // so the only status worth surfacing is when a protected app is being withheld — and for a
-        // FLAG_SECURE window nothing is capturable at all, so the wording must say that instead.
+        // Screen context is attached for allowlisted apps while unlocked. The only status worth
+        // surfacing is when a protected app is being withheld — and for a FLAG_SECURE window
+        // nothing is capturable at all, so the wording must say that instead.
         if (!ui.isDeviceLocked && ui.screenBlockedByDenylist) {
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -11,3 +11,4 @@ Hard fork of Sovervox `31c40569394393817dd560e5fd8a8bc5bfd5a0f2` as Ridevox.
 - Direct music, media-key, and navigation tools stay first. Google Maps can request two-wheeler `mode=l`.
 - Separate OpenAI-compatible LLM, STT, and TTS base URLs, keys, and models. No vendor default.
 - Assistant service is not directBootAware.
+- Wake phrase, keystore aliases, and settings files use Ridevox names only.

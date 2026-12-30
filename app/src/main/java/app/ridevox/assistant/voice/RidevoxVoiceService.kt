@@ -328,7 +328,7 @@ class RidevoxSession(ctx: Context) : VoiceInteractionSession(ctx), LifecycleOwne
             android.util.Log.d("RidevoxScreen", "onHandleAssist pkg=$pkg nodes=${pieces.size} blocked=$assistBlocked")
         }
         // Always record the foreground package (even when a game/SurfaceView has 0 text nodes)
-        // so sensitive-app denylisting and return-to-caller always know which app is underneath!
+        // so the allowlist check and return-to-caller always know which app is underneath!
         controller.setScreenText(
             text = pieces.distinct().joinToString("\n").takeIf { it.isNotBlank() },
             pkg = pkg,

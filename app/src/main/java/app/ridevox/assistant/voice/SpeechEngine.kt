@@ -28,8 +28,8 @@ import kotlin.math.sqrt
 /**
  * Modular Speech I/O engine:
  * - Records 16kHz mono PCM WAV with silence detection / manual stop
- * - Sends to any OpenAI-compatible STT endpoint (Venice Parakeet, local faster-whisper/Speaches on tailnet)
- * - Plays replies via OpenAI-compatible TTS endpoint (Venice Kokoro, local Piper) with optional Android TTS fallback
+ * - Sends to any OpenAI-compatible STT endpoint (hosted or local faster-whisper/Speaches on a tailnet)
+ * - Plays replies via OpenAI-compatible TTS endpoint, with optional Android TTS fallback
  */
 class SpeechEngine(
     private val ctx: Context,

@@ -4,7 +4,7 @@ import android.content.res.AssetManager
 
 /**
  * Minimal SentencePiece Unigram encoder for sherpa-onnx's open-vocabulary KWS zipformer model (`kws/bpe.model`).
- * Turns any user-chosen wake phrase (e.g. "Hey Voxa", "Hey Jarvis", "Computer") into the exact BPE token sequence
+ * Turns any user-chosen wake phrase (e.g. "Hey Ridevox", "Hey Jarvis", "Computer") into the exact BPE token sequence
  * that sherpa-onnx KeywordSpotter expects.
  */
 object WakePhraseEncoder {
@@ -156,8 +156,8 @@ object WakePhraseEncoder {
 
     /**
      * Generates lightweight phonetic/ASR spelling aliases for out-of-vocabulary or tech words so
-     * sherpa-onnx's GigaSpeech zipformer KWS spots them reliably (e.g. "Hey Voxa" also listens for
-     * "Hey Boxa"/"Hey Vaxa", "Hey Graphene" also listens for "Hey Grafeen"/"Hey Graphine").
+     * sherpa-onnx's GigaSpeech zipformer KWS spots them reliably (e.g. "Hey Ridevox" also listens for
+     * "Hey Ride Vox"/"Hey Ride Fox", "Hey Graphene" also listens for "Hey Grafeen"/"Hey Graphine").
      */
     fun expandVariants(rawPhrases: String): List<String> {
         val base = rawPhrases.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
@@ -174,28 +174,12 @@ object WakePhraseEncoder {
                 out += p.replace(Regex("\\bvox\\b", RegexOption.IGNORE_CASE), "Folks")
             }
             if ("ridevox" in low) {
-                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Sover Vox")
-                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Soverbox")
-                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Sovervax")
-                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Sover fox")
-                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Sober box")
-                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Sober fox")
-            }
-            // Standalone "Sover" (e.g. "Hey Sover") — the ASR-friendly spellings all encode to
-            // tokens that exist in kws/tokens.txt (▁SO + BER / ▁S IL VER / ▁SO ▁F AR / ▁S ER VER).
-            if (Regex("\\bsover\\b", RegexOption.IGNORE_CASE).containsMatchIn(low)) {
-                out += p.replace(Regex("\\bsover\\b", RegexOption.IGNORE_CASE), "Sober")
-                out += p.replace(Regex("\\bsover\\b", RegexOption.IGNORE_CASE), "Silver")
-                out += p.replace(Regex("\\bsover\\b", RegexOption.IGNORE_CASE), "So Far")
-                out += p.replace(Regex("\\bsover\\b", RegexOption.IGNORE_CASE), "Server")
-                if (low.startsWith("hey ")) {
-                    out += "Hay " + p.substring(4).replace(Regex("\\bsover\\b", RegexOption.IGNORE_CASE), "Sober")
-                }
-            }
-            if ("voxa" in low) {
-                out += p.replace(Regex("voxa", RegexOption.IGNORE_CASE), "Vaxa")
-                out += p.replace(Regex("voxa", RegexOption.IGNORE_CASE), "Boxa")
-                out += p.replace(Regex("voxa", RegexOption.IGNORE_CASE), "Foxa")
+                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Ride Vox")
+                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Ride Fox")
+                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Ride Box")
+                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Rider Vox")
+                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Ride Walks")
+                out += p.replace(Regex("ridevox", RegexOption.IGNORE_CASE), "Ride Folks")
             }
             if ("graphene" in low) {
                 out += p.replace(Regex("graphene", RegexOption.IGNORE_CASE), "Grafeen")

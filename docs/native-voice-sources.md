@@ -1,6 +1,6 @@
 # Native voice sources
 
-Ridevox reuses Sovervox's pinned voice-asset fetch. The [voice asset script](../tools/fetch_voice_assets.sh) pins the inputs used to build the APK. The APK's `assets/licenses/` directory contains the license texts and notices. The optional transcription, synthesis and speaker-verification models are not in the APK.
+Ridevox keeps the pinned voice-asset fetch from the Sovervox import. The [voice asset script](../tools/fetch_voice_assets.sh) pins the inputs used to build the APK. The APK's `assets/licenses/` directory contains the license texts and notices. The optional transcription, synthesis and speaker-verification models are not in the APK.
 
 | Bundled component | Where to get its source and build instructions |
 |---|---|

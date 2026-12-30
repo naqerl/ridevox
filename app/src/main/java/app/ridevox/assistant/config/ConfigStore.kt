@@ -26,9 +26,6 @@ object SecretStore {
 
     private fun aliasFor(name: String): String = "ridevox_secret_$name"
 
-    /** Pre-rename (Voxa) alias, read as a fallback so existing installs keep their stored secrets. */
-    private fun legacyAliasFor(name: String): String = "voxa_secret_$name"
-
     private fun secretFile(ctx: Context, name: String): File = File(dir(ctx), "$name.bin")
 
     private fun getOrCreateKey(alias: String): SecretKey {
@@ -79,7 +76,7 @@ object SecretStore {
     fun read(ctx: Context, name: String): String? {
         val file = secretFile(ctx, name)
         if (!file.isFile) return null
-        val key = getKey(aliasFor(name)) ?: getKey(legacyAliasFor(name)) ?: return null
+        val key = getKey(aliasFor(name)) ?: return null
         return runCatching {
             val raw = file.readBytes()
             val buf = ByteBuffer.wrap(raw)
@@ -100,7 +97,6 @@ object SecretStore {
         runCatching {
             val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
             ks.deleteEntry(aliasFor(name))
-            ks.deleteEntry(legacyAliasFor(name))
         }
     }
 }
@@ -186,11 +182,8 @@ object ConfigStore {
 
     private fun file(ctx: Context): File = File(ctx.filesDir, "ridevox_config.json")
 
-    /** Pre-rename settings file; read once when the new name does not exist yet. */
-    private fun legacyFile(ctx: Context): File = File(ctx.filesDir, "voxa_config.json")
-
     fun load(ctx: Context): RidevoxConfig {
-        val f = file(ctx).takeIf { it.isFile } ?: legacyFile(ctx).takeIf { it.isFile } ?: return RidevoxConfig()
+        val f = file(ctx).takeIf { it.isFile } ?: return RidevoxConfig()
         return runCatching {
             val j = JSONObject(f.readText())
             RidevoxConfig(

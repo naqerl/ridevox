@@ -5,7 +5,7 @@ There is no project-run backend. Traffic goes from your phone to whatever endpoi
 | Data | Destination | When |
 |---|---|---|
 | Your prompt, recent turns, tool results | Your OpenAI-compatible API | Every turn that isn't handled offline |
-| On-screen text and screenshot | Your API, inside that turn | While unlocked; denylisted and `FLAG_SECURE` screens per [`security.md`](security.md) |
+| On-screen text and screenshot | Your API, inside that turn | While unlocked, and only for allowlisted apps; `FLAG_SECURE` screens stay hidden per [`security.md`](security.md) |
 | Audio | Your API | Only if cloud speech-to-text is enabled |
 | Weather / geocoding query | Open-Meteo, OpenStreetMap Nominatim | Only when you ask for weather or maps |
 | Model files | Hugging Face / upstream release URLs | Only when you download a model |

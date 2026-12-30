@@ -147,7 +147,7 @@ data class AssistantUiState(
  * Central assistant runtime shared between the VoiceInteractionSession overlay and MainActivity.
  *
  * Key guarantees:
- * - Zero local LLM fallback: speaks directly to the user's configured OpenAI-compatible API (Venice AI or tailnet LLM).
+ * - Zero local LLM fallback: speaks directly to the user's configured OpenAI-compatible API.
  * - Mandatory explicit confirmation gate for make_call, send_sms, and reply_to_message (never bypassed by LLM output).
  * - Screen text & screenshot stay in RAM only while the session is open, and are sent ONLY when the user opts in or asks about the screen.
  */
@@ -935,8 +935,8 @@ class AssistantController(
             scope.launch(Dispatchers.IO) { speech.local.prewarmTts(cfg.preferKittenTts) }
         }
 
-        // Screen context is automatic while unlocked: attached whenever it is available, and also for a
-        // denylisted (protected) app when the user explicitly asks about the screen.
+        // Screen context is automatic while unlocked for allowlisted apps. A sensitive allowlisted
+        // app is shared only when the user explicitly asks about the screen.
         val sensitivePkg = SecurityPolicy.isSensitiveScreenPackage(screenSnapshot.packageName) && !screenSnapshot.isCameraPhoto
         val screenAllowed = AppAllowlist.canReadScreen(screenSnapshot.packageName, allowlistEnv(lockedNow)).allowed
         val wantsScreen = !lockedNow && screenReadingAllowed && screenAllowed && screenSnapshot.hasAny && (!sensitivePkg || asksAboutScreen(userText))
@@ -2175,7 +2175,7 @@ class AssistantController(
             - Use take_photo if the user asks you to look at something with their camera and no photo is attached yet.
             ${if (hasNc) "- Use list_reminders / add_reminder / complete_reminder for Nextcloud reminders (Tasks.org)." else ""}
             ${if (hasHa) "- For home or HomeKit requests use ha_list_entities (including to read state) and ha_call_service, NOT open_app. Lights, ordinary switches, thermostats, fans and humidifiers work while locked. Resolve rooms/names to exact entity IDs, then use the device's own domain (light.turn_on, switch.turn_off, climate.set_temperature). Group only same-domain IDs; ask if ambiguous. Do not substitute a scene, script, or helper. Ask for Unlock & Continue only if the native tool actually returns that requirement. Never claim success without a successful tool result." else ""}
-            The screen (text + screenshot) is attached automatically while the phone is unlocked; for apps on the sensitive denylist it is shared only when the user asks about the screen. Use it directly without asking for a screenshot. When a camera photo is attached, also use it. If no screen content is attached and the user asks about the screen anyway (e.g. a banking app that sets FLAG_SECURE), say what you can see from the screenshot or that Android is hiding the screen — do not invent its contents.
+            The screen (text + screenshot) is attached automatically while the phone is unlocked, and only for apps on the allowlist. For a sensitive allowlisted app it is shared only when the user asks about the screen. Use it directly without asking for a screenshot. When a camera photo is attached, also use it. If no screen content is attached and the user asks about the screen anyway (e.g. a banking app that sets FLAG_SECURE, or an app that is not allowed), say what you can see or that the screen is hidden — do not invent its contents.
             $lockNote$extra
         """.trimIndent()
     }

@@ -19,10 +19,10 @@ class WakePhraseEncoderTest {
         val model = WakePhraseEncoder.parseBpeModel(bpeFile.readBytes())
         val known = WakePhraseEncoder.parseKnownTokens(tokensFile.readText())
 
-        val lines = WakePhraseEncoder.buildKeywordLines(model, known, "Hey Voxa, Hey Computer")
+        val lines = WakePhraseEncoder.buildKeywordLines(model, known, "Hey Ridevox, Hey Computer")
         val split = lines.lines().filter { it.isNotBlank() }
         assertEquals(2, split.size)
-        assertTrue(split[0].contains("@HEY_VOXA"))
+        assertTrue(split[0].contains("@HEY_RIDEVOX"))
         assertTrue(split[0].contains(":1.50 #0.25"))
         assertTrue(split[1].contains("@HEY_COMPUTER"))
     }
@@ -49,7 +49,7 @@ class WakePhraseEncoderTest {
         assertEquals(Int::class.javaObjectType, method.returnType)
         val variants = WakePhraseEncoder.expandVariants("Hey Ridevox")
         assertTrue(variants.any { it.equals("Hey Ridevox", ignoreCase = true) })
-        assertTrue(variants.any { it.contains("Soverbox", ignoreCase = true) })
+        assertTrue(variants.any { it.contains("Ride Vox", ignoreCase = true) })
     }
 
     private fun loadModel(): Pair<WakePhraseEncoder.Model, Set<String>> {
@@ -65,7 +65,7 @@ class WakePhraseEncoderTest {
     @Test
     fun allSelectableWakePhrasesEncodeToKnownTokens() {
         val (model, known) = loadModel()
-        for (phrase in listOf("Hey Vox", "Hey Sover", "Hey Ridevox")) {
+        for (phrase in listOf("Hey Ridevox")) {
             val raw = WakePhraseEncoder.encodeTokens(model, phrase)
             assertTrue("'$phrase' encoded to nothing", raw.isNotEmpty())
             val unknown = raw.filterNot { it in known }
@@ -77,7 +77,7 @@ class WakePhraseEncoderTest {
     @Test
     fun everyExpandedVariantProducesAKeywordLine() {
         val (model, known) = loadModel()
-        for (phrase in listOf("Hey Vox", "Hey Sover", "Hey Ridevox")) {
+        for (phrase in listOf("Hey Ridevox")) {
             val variants = WakePhraseEncoder.expandVariants(phrase)
             val distinct = variants.distinctBy { it.uppercase() }
             val lines = WakePhraseEncoder.buildKeywordLines(model, known, distinct.joinToString(","))
@@ -93,13 +93,9 @@ class WakePhraseEncoderTest {
     }
 
     @Test
-    fun soverAndRidevoxHaveTheRequiredPhoneticAliases() {
-        val sover = WakePhraseEncoder.expandVariants("Hey Sover").map { it.lowercase() }
-        for (alias in listOf("hey sober", "hey silver", "hey so far", "hey server", "hay sover", "hay sober")) {
-            assertTrue("Missing 'Hey Sover' alias '$alias'", alias in sover)
-        }
+    fun ridevoxHasTheRequiredPhoneticAliases() {
         val ridevox = WakePhraseEncoder.expandVariants("Hey Ridevox").map { it.lowercase() }
-        for (alias in listOf("sober box", "sober fox", "hay ridevox", "sover vox", "soverbox")) {
+        for (alias in listOf("ride vox", "ride fox", "ride box", "rider vox", "hay ridevox")) {
             assertTrue("Missing 'Hey Ridevox' alias '$alias'", ridevox.any { it.contains(alias) })
         }
     }
