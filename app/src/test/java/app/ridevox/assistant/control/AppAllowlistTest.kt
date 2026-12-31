@@ -69,11 +69,18 @@ class AppAllowlistTest {
     }
 
     @Test
-    fun passwordFieldsAreMaskedAndRiskyLabelsNeedConfirmation() {
+    fun passwordFieldsStayMasked() {
         assertEquals("[password]", UiTree.maskPassword(true, "hunter2"))
         assertEquals("Search", UiTree.maskPassword(false, "Search"))
-        assertTrue(UiTree.isRiskyAction("Send"))
-        assertTrue(UiTree.isRiskyAction("Pay now"))
-        assertFalse(UiTree.isRiskyAction("Directions"))
+    }
+
+    @Test
+    fun allowAllAppsOpensInstalledPackagesButNotRidevoxOrSettings() {
+        val e = env(allowed = emptySet()).copy(allowAllApps = true)
+        assertTrue(AppAllowlist.canLaunch("com.spotify.music", e).allowed)
+        assertTrue(AppAllowlist.canReadScreen("com.x8bit.bitwarden", e).allowed)
+        assertTrue(AppAllowlist.canAutomate("com.google.android.apps.maps", e).allowed)
+        assertEquals(AppAllowlist.Verdict.DENY_SELF, AppAllowlist.canReadScreen(self, e).verdict)
+        assertEquals(AppAllowlist.Verdict.DENY_SETTINGS, AppAllowlist.canLaunch("com.android.settings", e).verdict)
     }
 }

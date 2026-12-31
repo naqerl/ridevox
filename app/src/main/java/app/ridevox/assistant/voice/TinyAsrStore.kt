@@ -87,7 +87,7 @@ object TinyAsrStore {
             .followSslRedirects(true)
             .readTimeout(5, java.util.concurrent.TimeUnit.MINUTES)
             .build()
-        val req = Request.Builder().url(url).get().header("User-Agent", "Ridevox/0.1.1").build()
+        val req = Request.Builder().url(url).get().header("User-Agent", "Ridevox/0.1.2").build()
         client.newCall(req).execute().use { resp ->
             if (resp.code !in 200..299) error("Download failed for $label: HTTP ${resp.code}")
             val body = resp.body ?: error("Empty response for $label")

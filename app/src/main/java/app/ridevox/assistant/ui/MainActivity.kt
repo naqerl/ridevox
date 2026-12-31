@@ -42,8 +42,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Button
+import androidx.compose.material3.Slider
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.compose.material3.Card
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -587,6 +591,7 @@ private fun SettingsScreen(
     var ncTestOk by remember { mutableStateOf<Boolean?>(null) }
     var notesTestStatus by remember { mutableStateOf<String?>(null) }
     var notesTestOk by remember { mutableStateOf<Boolean?>(null) }
+    var confirmWipeMemory by remember { mutableStateOf(false) }
     var voiceprintStatus by remember { mutableStateOf<String?>(null) }
     var voiceprintEnrolled by remember { mutableStateOf(RidevoxApp.instance.controller.speakerVerifier.isEnrolled()) }
     var downloadLabel by remember { mutableStateOf<String?>(null) }
@@ -1108,11 +1113,16 @@ private fun SettingsScreen(
                 persist()
                 statusText = "Testing local voice '${selectedLocalVoice.label}'…"
                 scope.launch(Dispatchers.IO) {
-                    val res = RidevoxApp.instance.controller.speech.local.speak(
-                        text = "Hi, I'm Ridevox. This is how I sound with ${selectedLocalVoice.label.substringBefore('—').trim()}.",
-                        speakerId = cfg.localTtsSpeakerId,
-                        preferKitten = cfg.preferKittenTts,
-                    )
+                    app.ridevox.assistant.voice.AssistantAudio.begin(ctx, cfg)
+                    val res = try {
+                        RidevoxApp.instance.controller.speech.local.speak(
+                            text = "Hi, I'm Ridevox. This is how I sound with ${selectedLocalVoice.label.substringBefore('—').trim()}.",
+                            speakerId = cfg.localTtsSpeakerId,
+                            preferKitten = cfg.preferKittenTts,
+                        )
+                    } finally {
+                        app.ridevox.assistant.voice.AssistantAudio.end(ctx)
+                    }
                     withContext(Dispatchers.Main) {
                         statusText = res.fold(
                             onSuccess = { "Voice preview finished." },
@@ -1123,6 +1133,58 @@ private fun SettingsScreen(
             },
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Preview Local Voice") }
+
+        HorizontalDivider()
+        Text("Assistant audio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(
+            "Ridevox asks for short audio focus while it listens or speaks, then gives it back so music can continue. Replies use the assistant stream and the connected headset.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        DropdownSelector(
+            label = "Music while Ridevox talks",
+            selectedValue = when (cfg.musicFocusMode) {
+                "pause" -> "Pause music"
+                "none" -> "None"
+                else -> "Duck"
+            },
+            options = listOf("Duck", "Pause music", "None"),
+        ) { chosen ->
+            cfg = cfg.copy(
+                musicFocusMode = when (chosen) {
+                    "Pause music" -> "pause"
+                    "None" -> "none"
+                    else -> "duck"
+                },
+            )
+            ConfigStore.save(ctx, cfg)
+        }
+        Text("Assistant volume ${cfg.assistantVolumePercent}%", style = MaterialTheme.typography.bodyMedium)
+        Slider(
+            value = cfg.assistantVolumePercent.toFloat(),
+            onValueChange = { cfg = cfg.copy(assistantVolumePercent = it.toInt().coerceIn(0, 200)) },
+            onValueChangeFinished = { ConfigStore.save(ctx, cfg) },
+            valueRange = 0f..200f,
+        )
+        ToggleRow("Raise media volume while speaking, then restore it", cfg.raiseMediaVolumeDuringSpeech) {
+            cfg = cfg.copy(raiseMediaVolumeDuringSpeech = it)
+            ConfigStore.save(ctx, cfg)
+        }
+        OutlinedButton(
+            onClick = {
+                persist()
+                statusText = "Speaking a test line…"
+                scope.launch(Dispatchers.IO) {
+                    RidevoxApp.instance.controller.speech.speak(
+                        cfg,
+                        ConfigStore.ttsKey(ctx),
+                        "This is Ridevox. You should hear this over your music.",
+                    )
+                    withContext(Dispatchers.Main) { statusText = "Test speak finished." }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Test speak") }
 
         ToggleRow("Offline fast-path (timers, alarms, flashlight, media)", cfg.offlineFastPathEnabled) { cfg = cfg.copy(offlineFastPathEnabled = it) }
         ToggleRow("Keep past chats", cfg.keepChatHistory) {
@@ -1156,6 +1218,87 @@ private fun SettingsScreen(
                 TextButton(onClick = { ChatHistoryStore.clearAll(ctx) }) { Text("Clear all") }
             }
         }
+        HorizontalDivider()
+        Text("Memory", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(
+            "OptChat keeps an append-only log of every turn and a compact view of the whole history. It stays in app-private storage across updates.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ToggleRow("Remember across sessions", cfg.optChatEnabled) {
+            cfg = cfg.copy(optChatEnabled = it)
+            ConfigStore.save(ctx, cfg)
+        }
+        OutlinedTextField(
+            value = cfg.optChatSummaryModel,
+            onValueChange = { cfg = cfg.copy(optChatSummaryModel = it) },
+            label = { Text("Summary model (blank uses the chat model)") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
+        OutlinedButton(
+            onClick = {
+                cfg = cfg.copy(optChatSummaryModel = cfg.optChatSummaryModel.trim())
+                ConfigStore.save(ctx, cfg)
+                statusText = "Summary model saved."
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Save summary model") }
+        Text("Memory view budget ${cfg.optChatViewBudgetBytes / 1000} KB", style = MaterialTheme.typography.bodyMedium)
+        Slider(
+            value = cfg.optChatViewBudgetBytes.toFloat(),
+            onValueChange = { cfg = cfg.copy(optChatViewBudgetBytes = it.toInt().coerceIn(8_000, 256_000)) },
+            onValueChangeFinished = { ConfigStore.save(ctx, cfg) },
+            valueRange = 8_000f..256_000f,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = {
+                    scope.launch(Dispatchers.IO) {
+                        val json = RidevoxApp.instance.controller.exportMemory()
+                        val dir = File(ctx.cacheDir, "memory_export").apply { mkdirs() }
+                        val file = File(dir, "ridevox-memory.json")
+                        file.writeText(json)
+                        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+                        withContext(Dispatchers.Main) {
+                            ctx.startActivity(
+                                Intent.createChooser(
+                                    Intent(Intent.ACTION_SEND).apply {
+                                        type = "application/json"
+                                        putExtra(Intent.EXTRA_STREAM, uri)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    },
+                                    "Export memory",
+                                ),
+                            )
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            ) { Text("Export memory") }
+            OutlinedButton(
+                onClick = { confirmWipeMemory = true },
+                modifier = Modifier.weight(1f),
+            ) { Text("Wipe memory") }
+        }
+        if (confirmWipeMemory) {
+            AlertDialog(
+                onDismissRequest = { confirmWipeMemory = false },
+                title = { Text("Wipe memory?") },
+                text = { Text("This deletes the OptChat log, summaries, and view. It cannot be undone.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        RidevoxApp.instance.controller.wipeMemory()
+                        confirmWipeMemory = false
+                        statusText = "Memory wiped."
+                    }) { Text("Wipe") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmWipeMemory = false }) { Text("Cancel") }
+                },
+            )
+        }
+
         ToggleRow("Follow-up conversation mode (auto-listen after speaking)", cfg.followUpConversationMode) {
             cfg = cfg.copy(followUpConversationMode = it)
             ConfigStore.save(ctx, cfg)
@@ -1232,7 +1375,7 @@ private fun SettingsScreen(
         }
         voiceprintStatus?.let { InlineTestBanner(text = it, ok = voiceprintEnrolled) }
         Text(
-            "Built-in protections: lock-screen chat isolation, HA lock/alarm/cover gate, prompt-injection taint confirmation, deny-by-default app allowlist, and zero HTTP redirects.",
+            "Built-in protections: lock-screen chat isolation, HA lock/alarm/cover gate, prompt-injection wrapping, app allowlist, and zero HTTP redirects. Calls, texts, and message replies still ask for confirmation.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1294,10 +1437,14 @@ private fun SettingsScreen(
         HorizontalDivider()
         Text("Allowed apps", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
-            "Nothing is allowed until you pick it. Ridevox will not read, launch, or tap an app that is not on this list. Direct pause/next media keys still work. Music, podcasts, and maps need their apps allowed.",
+            "Nothing is allowed until you pick it, unless Allow all apps is on. An allowed app can be read, launched, and operated with no extra prompt. Ridevox and Android Settings stay closed so the assistant cannot change this list. Direct pause/next media keys still work.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        ToggleRow("Allow all apps", cfg.allowAllApps) {
+            cfg = cfg.copy(allowAllApps = it)
+            ConfigStore.save(ctx, cfg)
+        }
         val launchable = remember(resumeTick) { app.ridevox.assistant.control.AllowlistStore.launchableApps(ctx) }
         var allowed by remember(resumeTick, statusText) { mutableStateOf(cfg.allowedPackages.toSet()) }
         launchable.forEach { appInfo ->

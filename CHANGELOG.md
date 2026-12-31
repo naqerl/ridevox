@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 — 2026-12-31
+
+- App-control actions (tap, type, scroll, back, home, open app) no longer ask for confirmation, including after untrusted screen or web text. Calls, texts, and message replies still do.
+- An allowlisted app gets full read, launch, and automate access, including screen text. Allow all apps treats every installed app as allowlisted. Ridevox and Android Settings stay closed.
+- Assistant speech and listening duck or pause music, play on the assistant stream to the headset, and offer a volume slider plus a test-speak button.
+- OptChat memory keeps an append-only log and a constant-size summary view across sessions, with zoom, search, and date tools.
+
 ## 0.1.1 — 2026-12-31
 
 - Model catalog now treats unknown `/models` types such as `chat`, `model`, `llm`, and `language` as chat models. Embedding models stay out of the chat and vision lists. If nothing is classified as chat, the picker falls back to every non-embedding id.

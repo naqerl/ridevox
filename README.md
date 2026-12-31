@@ -12,7 +12,7 @@ Package id: `app.ridevox.assistant`. It installs beside upstream Sovervox.
 
 - **Headset button.** `ACTION_VOICE_COMMAND` from the Cardo voice-dial button starts a session, opens the Bluetooth voice link, records from the headset microphone, plays replies to the headset, then releases SCO so music can resume. There is no always-on headset wake word.
 - **Screen control.** An AccessibilityService can read the current allowed app and tap, type, scroll, go back, or go home. The loop is capped at 12 steps and 90 seconds, and Stop stays available.
-- **Allowlist.** Nothing is allowed until you pick it in Settings. Enforcement is in code, not only in the prompt.
+- **Allowlist.** Nothing is allowed until you pick it in Settings, unless Allow all apps is on. An allowed app gets full read, launch, and control with no extra prompt. Enforcement is in code, not only in the prompt.
 - **Direct commands first.** Music, media keys, and navigation still use the existing tools. UI automation is the fallback.
 - **Lock screen.** Screen control stays off while locked. Media keys, allowed music/podcast playback, and allowed maps navigation can still run when Android permits it. Other actions ask you to unlock.
 
@@ -30,12 +30,13 @@ On-device Parakeet / Kokoro remain optional. Settings can also use TinyASR (on-d
 
 ## Allowlist and direct tools
 
-- **Deny by default.** An empty list blocks launching apps, reading their screens, taking their screenshots, and UI automation.
+- **Deny by default.** An empty list blocks launching apps, reading their screens, taking their screenshots, and UI automation, unless Allow all apps is on.
+- **Allowed apps.** Any allowlisted app can be read and operated with no confirmation, including screen text. Sensitive-name patterns only withhold auto-attached screen text for apps that are not allowlisted.
 - **`media_control`** uses system media keys and does not need an allowlisted app. That is the riding pause/next path.
 - **`play_music` / `play_podcast` / `navigate_to` / `open_app`** require the target package to be allowed.
 - **System UI, permission dialogs, and keyboards** can be operated so a task can finish. The launcher stays hidden unless you allow it. Home is a global action.
 - **Ridevox itself and Android Settings** cannot be operated by the model. The model cannot change the allowlist.
-- Password fields are masked. Send / pay / delete taps ask for confirmation. Existing prompt-injection taint checks and voice-confirmable cards stay in place.
+- Password fields are masked. Tap, type, scroll, back, home, and open-app run without a confirmation card. Calls, texts, and message replies still ask. Untrusted screen and web text is still wrapped as data.
 
 Google Maps turn-by-turn uses `google.navigation:` with `mode=l` when motorcycle routing is preferred. Two-wheeler routes are only available in regions Google supports; otherwise Maps falls back on its own.
 

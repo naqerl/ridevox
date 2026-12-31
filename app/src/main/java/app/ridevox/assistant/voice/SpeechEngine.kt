@@ -111,6 +111,26 @@ class SpeechEngine(
         onAmplitude: (Float) -> Unit = {},
     ): ByteArray? {
         if (!hasRecordPermission()) return null
+        AssistantAudio.begin(ctx)
+        try {
+            return recordUntilSilenceHeld(
+                maxDurationMs, silenceStopMs, noSpeechTimeoutMs, speechGuardMs, ownerVoiceCheck, useHeadsetMic, onAmplitude,
+            )
+        } finally {
+            AssistantAudio.end(ctx)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun recordUntilSilenceHeld(
+        maxDurationMs: Long,
+        silenceStopMs: Long,
+        noSpeechTimeoutMs: Long,
+        speechGuardMs: Long,
+        ownerVoiceCheck: ((FloatArray) -> Boolean)?,
+        useHeadsetMic: Boolean,
+        onAmplitude: (Float) -> Unit,
+    ): ByteArray? {
         stopRequested = false
         val frameSize = 512 // 32 ms at 16 kHz (matches Silero VAD)
         val minBuf = AudioRecord.getMinBufferSize(
@@ -299,28 +319,32 @@ class SpeechEngine(
         val epoch = beginRequest(isCurrent) ?: return
         val alive = { this.epoch.get() == epoch && isCurrent() }
         val spoken = text.replace(Regex("[*_`#]+"), "").take(1_600)
-
-        if (cfg.useLocalTts && local.hasLocalTts(cfg.preferKittenTts)) {
-            val outcome = local.speakTracked(
-                text = spoken,
-                speakerId = cfg.localTtsSpeakerId,
-                preferKitten = cfg.preferKittenTts,
-            ) { alive() }
-            when (outcome) {
-                LocalSpeakOutcome.Spoken, LocalSpeakOutcome.Canceled -> return
-                // Half a sentence in the user's ear must not be followed by a second voice; a failure
-                // before the first sample may still fall back, but only while this request is still live.
-                is LocalSpeakOutcome.Failed -> if (outcome.emittedAudio || !alive()) return
+        AssistantAudio.begin(ctx, cfg)
+        try {
+            if (cfg.useLocalTts && local.hasLocalTts(cfg.preferKittenTts)) {
+                val outcome = local.speakTracked(
+                    text = spoken,
+                    speakerId = cfg.localTtsSpeakerId,
+                    preferKitten = cfg.preferKittenTts,
+                ) { alive() }
+                when (outcome) {
+                    LocalSpeakOutcome.Spoken, LocalSpeakOutcome.Canceled -> return
+                    // Half a sentence in the user's ear must not be followed by a second voice; a failure
+                    // before the first sample may still fall back, but only while this request is still live.
+                    is LocalSpeakOutcome.Failed -> if (outcome.emittedAudio || !alive()) return
+                }
             }
-        }
-        if (!alive()) return
+            if (!alive()) return
 
-        val bytes = runCatching { cloudVoice.synthesize(cfg, apiKey, spoken) }.getOrNull()
-        if (!alive()) return
-        if (bytes != null && bytes.isNotEmpty()) {
-            playCloud(epoch, bytes, spoken, cfg.useAndroidTtsFallback, alive)
-        } else if (cfg.useAndroidTtsFallback) {
-            speakSystem(epoch, spoken, alive)
+            val bytes = runCatching { cloudVoice.synthesize(cfg, apiKey, spoken) }.getOrNull()
+            if (!alive()) return
+            if (bytes != null && bytes.isNotEmpty()) {
+                playCloud(epoch, bytes, spoken, cfg.useAndroidTtsFallback, alive)
+            } else if (cfg.useAndroidTtsFallback) {
+                speakSystem(epoch, spoken, alive)
+            }
+        } finally {
+            AssistantAudio.end(ctx)
         }
     }
 

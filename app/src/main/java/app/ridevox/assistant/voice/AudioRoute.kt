@@ -44,9 +44,11 @@ internal object AudioRoute {
         val am = runCatching { ctx.getSystemService(AudioManager::class.java) }.getOrNull() ?: return null
         val outputs = runCatching { am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }.getOrDefault(emptyList())
         val activeMedia = runCatching {
-            am.getAudioDevicesForAttributes(
+            val media = am.getAudioDevicesForAttributes(
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build(),
             ).toList()
+            val assistant = am.getAudioDevicesForAttributes(AssistantAudio.speechAttributes()).toList()
+            (assistant + media).distinctBy { it.id }
         }.getOrDefault(emptyList())
         val chosen = chooseBluetoothOutput(
             activeMedia = activeMedia.map { Candidate(it.id, it.type) },

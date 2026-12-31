@@ -51,9 +51,9 @@ internal class CloudTtsPlayback(private val ctx: Context, private val http: OkHt
         val player = MediaPlayer()
         val handle = Handle(player, file)
         try {
-            player.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            player.setAudioAttributes(AssistantAudio.speechAttributes())
             AudioRoute.applyPreferredOutput(ctx, player)
+            AssistantAudio.applyPlayerGain(player)
             player.setDataSource(file.absolutePath)
             player.setOnCompletionListener { finish(handle, onDone, null) }
             player.setOnErrorListener { _, _, _ ->

@@ -31,6 +31,8 @@ object AppAllowlist {
         val launcherPackages: Set<String> = emptySet(),
         val imePackages: Set<String> = emptySet(),
         val locked: Boolean = false,
+        /** When true, every installed package is treated as allowlisted. Self and Settings stay closed. */
+        val allowAllApps: Boolean = false,
     )
 
     enum class Verdict {
@@ -91,13 +93,19 @@ object AppAllowlist {
         if (isSettings(pkg)) {
             return Decision(Verdict.DENY_SETTINGS, "Ridevox will not open system Settings from a voice command.")
         }
-        if (env.allowedPackages.isEmpty()) {
-            return Decision(Verdict.DENY_EMPTY, "No apps are allowed yet. Open Ridevox Settings and pick the apps this assistant may use.")
-        }
-        if (pkg !in env.allowedPackages) {
+        if (!isAllowed(pkg, env)) {
+            if (!env.allowAllApps && env.allowedPackages.isEmpty()) {
+                return Decision(Verdict.DENY_EMPTY, "No apps are allowed yet. Open Ridevox Settings and pick the apps this assistant may use.")
+            }
             return Decision(Verdict.DENY_NOT_LISTED, "That app is not on the allowlist. Add it in Ridevox Settings first.")
         }
         return Decision(Verdict.ALLOW, "allowed")
+    }
+
+    fun isAllowed(packageName: String?, env: Environment): Boolean {
+        val pkg = packageName?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+        if (pkg == env.selfPackage || isSettings(pkg)) return false
+        return env.allowAllApps || pkg in env.allowedPackages
     }
 
     fun canAutomate(packageName: String?, env: Environment): Decision {
@@ -124,13 +132,13 @@ object AppAllowlist {
         if (isSystemChrome(pkg) || isIme(pkg, env)) {
             return Decision(Verdict.ALLOW, "system chrome")
         }
-        if (isLauncher(pkg, env) && !allowLauncher && pkg !in env.allowedPackages) {
+        if (isLauncher(pkg, env) && !allowLauncher && !isAllowed(pkg, env)) {
             return Decision(Verdict.DENY_LAUNCHER, "The launcher is not on the allowlist, so its screen stays hidden.")
         }
-        if (env.allowedPackages.isEmpty()) {
-            return Decision(Verdict.DENY_EMPTY, "No apps are allowed yet. Open Ridevox Settings and pick the apps this assistant may use.")
-        }
-        if (pkg !in env.allowedPackages) {
+        if (!isAllowed(pkg, env)) {
+            if (!env.allowAllApps && env.allowedPackages.isEmpty()) {
+                return Decision(Verdict.DENY_EMPTY, "No apps are allowed yet. Open Ridevox Settings and pick the apps this assistant may use.")
+            }
             return Decision(Verdict.DENY_NOT_LISTED, "The app on screen is not on the allowlist.")
         }
         return Decision(Verdict.ALLOW, "allowed")

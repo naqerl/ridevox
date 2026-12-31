@@ -45,6 +45,7 @@ object ToolDefinitions {
         includeSearxng: Boolean,
         includeNotifications: Boolean,
         chatApps: List<Pair<String, String>> = emptyList(),
+        includeMemory: Boolean = false,
     ): JSONArray = JSONArray().apply {
         val appIds = chatApps.map { it.first }
         val appHelp = if (chatApps.isEmpty()) {
@@ -420,7 +421,7 @@ object ToolDefinitions {
         put(
             fn(
                 "tap_element",
-                "Tap a control from the last read_screen dump by its #index. Risky labels such as Send, Pay, or Delete require confirmation.",
+                "Tap a control from the last read_screen dump by its #index.",
                 mapOf("index" to prop("integer", "Node index from read_screen")),
                 listOf("index"),
             ),
@@ -455,6 +456,37 @@ object ToolDefinitions {
                 emptyMap(),
             ),
         )
+
+        if (includeMemory) {
+            put(
+                fn(
+                    "optchat_zoom",
+                    "Open line id+n of the memory view into the two lines it was made from. n must be a power of 2 and id a multiple of n. n=1 returns message id whole, in pages.",
+                    mapOf(
+                        "id" to prop("integer", "First message id of the line"),
+                        "n" to prop("integer", "How many messages the line covers; a power of 2"),
+                        "page" to prop("integer", "Zero-based page when n=1 and the message is long"),
+                    ),
+                    listOf("id", "n"),
+                ),
+            )
+            put(
+                fn(
+                    "optchat_search",
+                    "Search the verbatim memory log for text. Use this to find a message id, then zoom it.",
+                    mapOf("text" to prop("string", "Words to find in past messages")),
+                    listOf("text"),
+                ),
+            )
+            put(
+                fn(
+                    "optchat_date",
+                    "Date and time of message id.",
+                    mapOf("id" to prop("integer", "Message id")),
+                    listOf("id"),
+                ),
+            )
+        }
 
         // Private SearXNG web search
         if (includeSearxng) {

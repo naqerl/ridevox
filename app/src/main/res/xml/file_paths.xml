@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="ridevox_cam" path="ridevox_cam/" />
+    <cache-path name="ridevox_memory" path="memory_export/" />
 </paths>

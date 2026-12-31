@@ -8,10 +8,9 @@ import app.ridevox.assistant.integrations.HomeServiceCall
  * Enforces:
  * 1. Lock-screen gating (no personal data read/delete/call/SMS/notes/messages or high-risk smart-home actions while locked).
  * 2. Prompt-injection taint tracking: once a conversation consumes untrusted external content
- *    (web search results, incoming message notifications, or screen text), any mutating/sensitive
- *    tool call must pass explicit on-device user confirmation.
- * 3. Sensitive-app screen-capture denylist (password managers, banking apps, encrypted messengers)
- *    so screen text/screenshots are never auto-attached unless the user explicitly taps the chip.
+ *    (web search results, incoming message notifications, or screen text), irreversible external
+ *    actions still ask for confirmation. App-control tools do not.
+ * 3. Sensitive-app patterns only withhold auto-attached screen text for apps that are not allowlisted.
  * 4. Explicit data-only wrapping for untrusted text returned to the LLM.
  */
 object SecurityPolicy {
@@ -38,6 +37,9 @@ object SecurityPolicy {
         "scroll_screen",
         "press_back",
         "press_home",
+        "optchat_zoom",
+        "optchat_search",
+        "optchat_date",
     )
 
     /**
@@ -79,15 +81,12 @@ object SecurityPolicy {
         "dismiss_alarm",
         "set_dnd",
         "set_volume",
-        "open_app",
-        "tap_element",
-        "type_text",
-        "scroll_screen",
-        "press_back",
-        "press_home",
     )
 
-    /** Package-name substrings that must NEVER have screen text/screenshots auto-attached without an explicit tap. */
+    /**
+     * Package-name substrings that withhold auto-attached screen text only when the app is not
+     * allowlisted. An allowlisted app is readable and operable with no extra prompt.
+     */
     val SENSITIVE_APP_PATTERNS: List<String> = listOf(
         "bitwarden",
         "vaultwarden",

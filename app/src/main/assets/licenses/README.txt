@@ -1,4 +1,4 @@
-Ridevox 0.1.1
+Ridevox 0.1.2
 
 Ridevox is distributed under GNU GPL version 3 only. See Ridevox-GPL-3.0.txt.
 

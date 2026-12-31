@@ -279,6 +279,7 @@ class RidevoxAccessibilityService : AccessibilityService() {
                 launcherPackages = launchers,
                 imePackages = imes,
                 locked = locked,
+                allowAllApps = cfg.allowAllApps,
             )
         }
     }

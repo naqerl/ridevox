@@ -170,6 +170,17 @@ data class RidevoxConfig(
     val allowedPackages: List<String> = emptyList(),
     /** Prefer Google Maps two-wheeler routing (`mode=l`) when the installed Maps build supports it. */
     val preferMotorcycleNavigation: Boolean = true,
+    /** Treat every installed app as allowlisted. Ridevox and Android Settings stay closed. */
+    val allowAllApps: Boolean = false,
+    /** duck, pause, or none. Default ducks music while the assistant listens or speaks. */
+    val musicFocusMode: String = "duck",
+    /** TTS gain, 0-200 percent. Values above 100 use a limiter. */
+    val assistantVolumePercent: Int = 100,
+    val raiseMediaVolumeDuringSpeech: Boolean = false,
+    val optChatEnabled: Boolean = true,
+    /** Blank uses the chat model. */
+    val optChatSummaryModel: String = "",
+    val optChatViewBudgetBytes: Int = 128_000,
 )
 
 private const val LEGACY_DEFAULT_MAPS_PACKAGE = "com.here.app.maps"
@@ -264,6 +275,13 @@ object ConfigStore {
                     }
                 }.orEmpty(),
                 preferMotorcycleNavigation = j.optBoolean("preferMotorcycleNavigation", true),
+                allowAllApps = j.optBoolean("allowAllApps", false),
+                musicFocusMode = j.optString("musicFocusMode", "duck").ifBlank { "duck" },
+                assistantVolumePercent = j.optInt("assistantVolumePercent", 100).coerceIn(0, 200),
+                raiseMediaVolumeDuringSpeech = j.optBoolean("raiseMediaVolumeDuringSpeech", false),
+                optChatEnabled = j.optBoolean("optChatEnabled", true),
+                optChatSummaryModel = j.optString("optChatSummaryModel", ""),
+                optChatViewBudgetBytes = j.optInt("optChatViewBudgetBytes", 128_000).coerceIn(8_000, 256_000),
             )
         }.getOrDefault(RidevoxConfig())
     }
@@ -328,6 +346,13 @@ object ConfigStore {
             put("useDynamicColors", cfg.useDynamicColors)
             put("allowedPackages", JSONArray(cfg.allowedPackages))
             put("preferMotorcycleNavigation", cfg.preferMotorcycleNavigation)
+            put("allowAllApps", cfg.allowAllApps)
+            put("musicFocusMode", cfg.musicFocusMode.trim().ifBlank { "duck" })
+            put("assistantVolumePercent", cfg.assistantVolumePercent.coerceIn(0, 200))
+            put("raiseMediaVolumeDuringSpeech", cfg.raiseMediaVolumeDuringSpeech)
+            put("optChatEnabled", cfg.optChatEnabled)
+            put("optChatSummaryModel", cfg.optChatSummaryModel.trim())
+            put("optChatViewBudgetBytes", cfg.optChatViewBudgetBytes.coerceIn(8_000, 256_000))
         }
         val f = file(ctx)
         val tmp = File(f.parentFile, ".${f.name}.tmp")

@@ -1,7 +1,6 @@
 package app.ridevox.assistant.voice
 
 import android.content.Context
-import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import com.k2fsa.sherpa.onnx.FeatureConfig
@@ -276,7 +275,7 @@ class LocalSherpaSpeech(private val ctx: Context) : LocalSpeech {
         var offset = 0
         while (!attempt.cancelled() && offset < samples.size) {
             val n = minOf(4096, samples.size - offset)
-            val written = track.write(samples, offset, n, AudioTrack.WRITE_BLOCKING)
+            val written = track.write(AssistantAudio.scalePcm(samples.copyOfRange(offset, offset + n)), 0, n, AudioTrack.WRITE_BLOCKING)
             if (written <= 0) {
                 if (attempt.cancelled()) break
                 error("AudioTrack rejected a PCM write ($written).")
@@ -296,10 +295,7 @@ class LocalSherpaSpeech(private val ctx: Context) : LocalSpeech {
 
         return AudioTrack.Builder()
             .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANT)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build(),
+                AssistantAudio.speechAttributes(),
             )
             .setAudioFormat(
                 AudioFormat.Builder()

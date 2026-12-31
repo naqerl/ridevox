@@ -23,7 +23,7 @@ Without this, direct music and navigation tools still work for allowlisted apps,
 
 ## Allowlist
 
-Settings → Allowed apps. The list starts empty. Add Google Maps, your music app, and any other app you want the assistant to open or operate.
+Settings → Allowed apps. The list starts empty. Add Google Maps, your music app, and any other app you want the assistant to open or operate. Allow all apps treats every installed app as allowed. Ridevox and Android Settings stay closed either way.
 
 ## Endpoints
 
@@ -33,6 +33,6 @@ Optional: Settings → Speech recognition → **TinyASR (on-device, Telegram)**.
 
 ## Riding
 
-Press the Cardo voice-dial button. Ridevox should open the headset microphone, listen, answer in the helmet, then drop the voice link so music returns. Say Stop, or tap the Stop chip during screen control, to cancel.
+Press the Cardo voice-dial button. Ridevox should open the headset microphone, listen, answer in the helmet, then drop the voice link so music returns. While it listens or speaks it ducks music by default; Settings can pause music or leave it alone, and Test speak checks the level. Say Stop, or tap the Stop chip during screen control, to cancel.
 
 Screen control does not run on the lock screen. Unlock if Ridevox asks.

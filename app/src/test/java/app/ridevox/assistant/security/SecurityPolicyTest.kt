@@ -48,6 +48,13 @@ class SecurityPolicyTest {
         assertFalse(SecurityPolicy.needsConfirmationUnderTaint("play_podcast", tainted = true))
         assertFalse(SecurityPolicy.needsConfirmationUnderTaint("navigate_to", tainted = true))
         assertFalse(SecurityPolicy.needsConfirmationUnderTaint("get_weather", tainted = true))
+        assertFalse(SecurityPolicy.needsConfirmationUnderTaint("tap_element", tainted = true))
+        assertFalse(SecurityPolicy.needsConfirmationUnderTaint("type_text", tainted = true))
+        assertFalse(SecurityPolicy.needsConfirmationUnderTaint("scroll_screen", tainted = true))
+        assertFalse(SecurityPolicy.needsConfirmationUnderTaint("press_back", tainted = true))
+        assertFalse(SecurityPolicy.needsConfirmationUnderTaint("press_home", tainted = true))
+        assertFalse(SecurityPolicy.needsConfirmationUnderTaint("open_app", tainted = true))
+        assertFalse(SecurityPolicy.needsConfirmationUnderTaint("read_screen", tainted = true))
         assertFalse(SecurityPolicy.UNTRUSTED_SOURCE_TOOLS.contains("search_notes"))
         assertFalse(SecurityPolicy.LOCK_BLOCKED_TOOLS.contains("list_notes"))
     }

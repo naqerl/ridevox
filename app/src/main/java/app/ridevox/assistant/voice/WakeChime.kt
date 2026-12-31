@@ -41,16 +41,11 @@ internal object WakeChime {
         if (!shouldPlay(ctx, ignoreQuietMode)) return
         val pcm = cached ?: synthesise().also { cached = it }
         if (pcm.isEmpty()) return
+        AssistantAudio.begin(ctx)
 
         val track = runCatching {
             AudioTrack(
-                AudioAttributes.Builder()
-                    // Media usage rather than sonification: STREAM_SYSTEM is aliased to the ring
-                    // stream, and the ring volume is 0 on a vibrate-mode phone, so a sonification
-                    // cue would be silent exactly when the waker most wants to hear it.
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build(),
+                AssistantAudio.cueAttributes(),
                 android.media.AudioFormat.Builder()
                     .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
                     .setSampleRate(SAMPLE_RATE)
@@ -60,11 +55,15 @@ internal object WakeChime {
                 AudioTrack.MODE_STATIC,
                 AudioManager.AUDIO_SESSION_ID_GENERATE,
             )
-        }.getOrNull() ?: return
+        }.getOrNull() ?: run {
+            AssistantAudio.end(ctx)
+            return
+        }
 
         active?.let { previous ->
             runCatching { previous.stop() }
             runCatching { previous.release() }
+            AssistantAudio.end(ctx)
         }
         active = track
         runCatching {
@@ -75,6 +74,7 @@ internal object WakeChime {
         }.onFailure {
             runCatching { track.release() }
             if (active === track) active = null
+            AssistantAudio.end(ctx)
             return
         }
         handler.postDelayed({
@@ -82,6 +82,7 @@ internal object WakeChime {
                 runCatching { track.stop() }
                 runCatching { track.release() }
                 active = null
+                AssistantAudio.end(ctx)
             }
         }, pcm.size * 1000L / SAMPLE_RATE + 150L)
     }

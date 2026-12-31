@@ -42,19 +42,17 @@ internal class AndroidTtsVoice(private val ctx: Context) : SpeechTts {
                 if (!configured) {
                     runCatching { tts.language = Locale.getDefault() }
                     runCatching {
-                        tts.setAudioAttributes(
-                            android.media.AudioAttributes.Builder()
-                                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
-                                .build(),
-                        )
+                        tts.setAudioAttributes(AssistantAudio.speechAttributes())
                     }
                     if (tts.setOnUtteranceProgressListener(listener) != TextToSpeech.SUCCESS) return
                     configured = true
                 }
                 // Serialize the final check and the enqueue with stop; no stale QUEUE_FLUSH can land later.
                 request.queued = true
-                if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, request.id) != TextToSpeech.SUCCESS) {
+                val params = android.os.Bundle().apply {
+                    putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, AssistantAudio.playerVolume(AssistantAudio.gainPercent))
+                }
+                if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, request.id) != TextToSpeech.SUCCESS) {
                     request.queued = false
                     return
                 }
