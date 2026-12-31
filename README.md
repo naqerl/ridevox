@@ -26,7 +26,7 @@ Set separate OpenAI-compatible endpoints in Settings:
 | STT | Base URL, API key (falls back to the LLM key), model |
 | TTS | Base URL, API key (falls back to the LLM key), model, voice |
 
-On-device Parakeet / Kokoro remain optional. No vendor is hardcoded.
+On-device Parakeet / Kokoro remain optional. Settings can also use TinyASR (on-device, Telegram): pick a language pack, download it once, then recognition stays offline. A missing pack falls back to the existing STT path. No vendor is hardcoded.
 
 ## Allowlist and direct tools
 

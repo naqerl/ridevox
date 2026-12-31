@@ -989,7 +989,102 @@ private fun SettingsScreen(
 
         HorizontalDivider()
         Text("On-Device Speech Models (Local STT & TTS)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        ToggleRow("Prefer on-device Parakeet STT when downloaded", cfg.useLocalStt) { cfg = cfg.copy(useLocalStt = it) }
+        val sttEngineLabels = listOf(
+            "Parakeet (on-device)" to "parakeet",
+            "TinyASR (on-device, Telegram)" to "tinyasr",
+            "OpenAI-compatible server" to "cloud",
+        )
+        val selectedSttEngine = sttEngineLabels.firstOrNull { it.second == cfg.sttEngine }?.first
+            ?: if (cfg.useLocalStt) "Parakeet (on-device)" else "OpenAI-compatible server"
+        DropdownSelector(
+            label = "Speech recognition",
+            selectedValue = selectedSttEngine,
+            options = sttEngineLabels.map { it.first },
+            onSelect = { chosen ->
+                val engine = sttEngineLabels.firstOrNull { it.first == chosen }?.second ?: "parakeet"
+                cfg = cfg.copy(sttEngine = engine, useLocalStt = engine != "cloud")
+                ConfigStore.save(ctx, cfg)
+            },
+        )
+        if (cfg.sttEngine == "tinyasr") {
+            val pack = app.ridevox.assistant.voice.TinyAsrPacks.byId(cfg.tinyAsrPack)
+            DropdownSelector(
+                label = "TinyASR language pack",
+                selectedValue = pack.label,
+                options = app.ridevox.assistant.voice.TinyAsrPacks.all.map { it.label },
+                onSelect = { chosen ->
+                    val next = app.ridevox.assistant.voice.TinyAsrPacks.all.firstOrNull { it.label == chosen } ?: return@DropdownSelector
+                    cfg = cfg.copy(tinyAsrPack = next.id, tinyAsrLang = next.defaultLanguage)
+                    ConfigStore.save(ctx, cfg)
+                },
+            )
+            if (pack.languages.size > 1) {
+                DropdownSelector(
+                    label = "TinyASR language",
+                    selectedValue = cfg.tinyAsrLang.ifBlank { pack.defaultLanguage },
+                    options = pack.languages,
+                    onSelect = { chosen ->
+                        cfg = cfg.copy(tinyAsrLang = chosen)
+                        ConfigStore.save(ctx, cfg)
+                    },
+                )
+            }
+            val tinyFilesReady = remember(modelRefreshTick, cfg.tinyAsrPack) {
+                app.ridevox.assistant.voice.TinyAsrStore.filesReady(ctx, cfg.tinyAsrPack)
+            }
+            val tinyNativeReady = app.ridevox.assistant.voice.TinyAsrNative.available
+            val tinyInstalled = tinyFilesReady && tinyNativeReady
+            Text(
+                when {
+                    tinyInstalled ->
+                        "TinyASR pack installed (${pack.sizeSummary} download). Works offline."
+                    tinyFilesReady && !tinyNativeReady ->
+                        "TinyASR pack is on disk, but the TinyASR runtime failed to load. Speech falls back until the runtime is available."
+                    else ->
+                        "TinyASR pack not downloaded (${pack.sizeSummary} plus VAD). Speech falls back until it is."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                if (tinyFilesReady) {
+                    OutlinedButton(onClick = {
+                        app.ridevox.assistant.voice.TinyAsrStore.deletePack(ctx, cfg.tinyAsrPack)
+                        modelRefreshTick++
+                        statusText = "Deleted TinyASR pack ${pack.label}."
+                    }) { Text("Delete pack") }
+                } else {
+                    Button(
+                        enabled = downloadLabel == null,
+                        onClick = {
+                            downloadLabel = "Starting TinyASR ${pack.label}…"
+                            downloadProgress = 0f
+                            scope.launch {
+                                val res = withContext(Dispatchers.IO) {
+                                    app.ridevox.assistant.voice.TinyAsrStore.download(
+                                        ctx,
+                                        OpenAiClient.defaultHttpClient(),
+                                        cfg.tinyAsrPack,
+                                    ) { done, total, msg ->
+                                        downloadLabel = msg
+                                        downloadProgress = if (total > 0) (done.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
+                                    }
+                                }
+                                downloadLabel = null
+                                modelRefreshTick++
+                                statusText = res.fold(
+                                    onSuccess = { "TinyASR ${pack.label} downloaded and verified." },
+                                    onFailure = { "TinyASR download failed: ${it.message}" },
+                                )
+                            }
+                        },
+                    ) { Text("Download TinyASR pack") }
+                }
+            }
+        }
+        ToggleRow("Prefer on-device Parakeet STT when downloaded", cfg.useLocalStt) {
+            cfg = cfg.copy(useLocalStt = it, sttEngine = if (it) "parakeet" else "cloud")
+        }
         ToggleRow("Prefer on-device Kokoro/Kitten TTS when downloaded", cfg.useLocalTts) { cfg = cfg.copy(useLocalTts = it) }
         ToggleRow("Use compact Kitten Nano voice (much faster on CPU)", cfg.preferKittenTts) {
             cfg = cfg.copy(preferKittenTts = it, localTtsSpeakerId = if (it) 7 else 3)

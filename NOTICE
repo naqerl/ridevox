@@ -16,3 +16,11 @@ See LICENSE.
 
 Freedive (https://github.com/LarryWg/freedive, MIT) was considered as a
 reference for accessibility automation. No Freedive code is included.
+
+TinyASR: Telegram's on-device speech recognition library and language packs.
+  https://github.com/dkaraush/tinyasr
+  https://huggingface.co/TelegramMessenger/TinyASR
+  Copyright Telegram / tinyasr authors, Apache License 2.0.
+  Ridevox builds the official runtime for arm64 and downloads language packs
+  on demand. Packs are not bundled in the APK.
+  Silero VAD (MIT) is used by TinyASR for voice activity detection.

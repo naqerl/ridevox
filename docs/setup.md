@@ -29,6 +29,8 @@ Settings → Allowed apps. The list starts empty. Add Google Maps, your music ap
 
 Enter your own OpenAI-compatible LLM, STT, and TTS base URLs, keys, and models. Leave a speech key blank to reuse the LLM key.
 
+Optional: Settings → Speech recognition → **TinyASR (on-device, Telegram)**. The default pack is English (`en-ru-uk`). Download it once; it is stored in app-private storage and checked against the published SHA-256. If the pack is missing, Ridevox says so and uses Parakeet or the STT server instead.
+
 ## Riding
 
 Press the Cardo voice-dial button. Ridevox should open the headset microphone, listen, answer in the helmet, then drop the voice link so music returns. Say Stop, or tap the Stop chip during screen control, to cancel.

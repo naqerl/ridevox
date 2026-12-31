@@ -37,7 +37,12 @@ class SpeechEngine(
     val local: LocalSpeech = LocalSherpaSpeech(ctx),
     private val cloudVoice: CloudVoice = CloudTtsPlayback(ctx, http),
     private val systemTts: SpeechTts = AndroidTtsVoice(ctx),
+    private val tinyAsr: TinyAsrSpeech = TinyAsrSpeech(ctx),
 ) {
+    @Volatile
+    var lastSttNote: String? = null
+        private set
+
     companion object {
         private const val SAMPLE_RATE = 16_000
         private const val OWNER_CHECK_AFTER_MS = 3_000L
@@ -238,7 +243,23 @@ class SpeechEngine(
     }
 
     fun transcribe(cfg: RidevoxConfig, apiKey: String?, wavBytes: ByteArray): Result<String> {
-        if (cfg.useLocalStt && local.isLocalSttReady() && wavBytes.size > 44) {
+        lastSttNote = null
+        val plan = SttRouter.plan(
+            engine = cfg.sttEngine,
+            useLocalStt = cfg.useLocalStt,
+            tinyReady = tinyAsr.isReady(cfg.tinyAsrPack),
+            parakeetReady = local.isLocalSttReady(),
+            cloudConfigured = cfg.sttBaseUrl.isNotBlank(),
+        )
+        lastSttNote = plan.fallbackNote
+        if (!plan.canStart) return Result.failure(IllegalStateException(plan.blockReason ?: "Speech recognition is not configured."))
+        if (plan.engine == SttRouter.TINYASR && wavBytes.size > 44) {
+            val pcm = wavBytes.copyOfRange(44, wavBytes.size)
+            val tiny = tinyAsr.transcribePcm(pcm, cfg.tinyAsrPack, cfg.tinyAsrLang)
+            if (tiny.isSuccess && tiny.getOrNull()?.isNotBlank() == true) return tiny
+            lastSttNote = "TinyASR failed (${tiny.exceptionOrNull()?.message ?: "empty transcript"}). Using the existing speech-to-text path."
+        }
+        if ((plan.engine == SttRouter.PARAKEET || cfg.useLocalStt) && local.isLocalSttReady() && wavBytes.size > 44) {
             val pcm = wavBytes.copyOfRange(44, wavBytes.size)
             val localRes = local.transcribePcm(pcm, SAMPLE_RATE)
             if (localRes.isSuccess) return localRes

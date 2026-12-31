@@ -243,6 +243,7 @@ class OpenAiClient(
         val tts = mutableListOf<String>()
         val voicesMap = LinkedHashMap<String, List<String>>()
         val all = mutableListOf<String>()
+        val embeddingIds = mutableSetOf<String>()
 
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
@@ -253,10 +254,12 @@ class OpenAiClient(
             val type = o.optString("type").lowercase()
             val spec = o.optJSONObject("model_spec")
             val caps = spec?.optJSONObject("capabilities")
+            val low = id.lowercase()
+            val embedding = type.contains("embed") || low.contains("embed")
 
-            when (type) {
-                "asr", "stt", "audio" -> stt += id
-                "tts" -> {
+            when {
+                type == "asr" || type == "stt" || type == "audio" -> stt += id
+                type == "tts" -> {
                     tts += id
                     val vArr = spec?.optJSONArray("voices")
                     if (vArr != null && vArr.length() > 0) {
@@ -269,11 +272,15 @@ class OpenAiClient(
                         if (vs.isNotEmpty()) voicesMap[id] = vs
                     }
                 }
-                "text", "" -> {
-                    val low = id.lowercase()
-                    if (type.isEmpty() && (low.contains("whisper") || low.contains("parakeet") || low.contains("scribe") || low.startsWith("stt-"))) {
+                embedding -> embeddingIds += id
+                else -> {
+                    // `text` and empty keep the original chat path. Any other type (`chat`,
+                    // `model`, `llm`, `language`, …) is treated as chat too. Id heuristics for
+                    // STT/TTS run for empty and unknown types, not for an explicit `text` type.
+                    val applyIdHeuristics = type != "text"
+                    if (applyIdHeuristics && (low.contains("whisper") || low.contains("parakeet") || low.contains("scribe") || low.startsWith("stt-"))) {
                         stt += id
-                    } else if (type.isEmpty() && (low.startsWith("tts-") || low.contains("kokoro") || low.contains("piper"))) {
+                    } else if (applyIdHeuristics && (low.startsWith("tts-") || low.contains("kokoro") || low.contains("piper"))) {
                         tts += id
                     } else {
                         chat += id
@@ -290,7 +297,12 @@ class OpenAiClient(
             }
         }
 
-        val finalChat = (if (toolChat.isNotEmpty()) toolChat else chat).distinct().sorted()
+        var finalChat = (if (toolChat.isNotEmpty()) toolChat else chat).distinct().sorted()
+        if (finalChat.isEmpty() && all.isNotEmpty()) {
+            finalChat = all.filter { id ->
+                id !in embeddingIds && !id.lowercase().contains("embed")
+            }.distinct().sorted()
+        }
         val finalVision = (if (vision.isNotEmpty()) vision else finalChat).distinct().sorted()
         return ModelCatalog(
             chatModels = finalChat,

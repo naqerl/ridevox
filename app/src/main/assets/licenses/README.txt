@@ -1,4 +1,4 @@
-Ridevox 0.1.0
+Ridevox 0.1.1
 
 Ridevox is distributed under GNU GPL version 3 only. See Ridevox-GPL-3.0.txt.
 
@@ -14,3 +14,8 @@ Original source: https://github.com/picocryptfan/robot-assistant/tree/bf6aad757b
 
 The bundled voice engine, models, phonetic data and Android dependencies retain
 their own licenses. Optional speech and voiceprint models are separate downloads.
+
+TinyASR (https://github.com/dkaraush/tinyasr, Apache-2.0) is an optional
+on-device speech recognizer. Its language packs are downloaded on demand from
+https://huggingface.co/TelegramMessenger/TinyASR and are not bundled.
+See third-party/tinyasr-Apache-2.0.txt.

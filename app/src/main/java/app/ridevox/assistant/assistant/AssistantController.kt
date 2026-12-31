@@ -712,11 +712,18 @@ class AssistantController(
         }
         val cfg = ConfigStore.load(appContext)
         val apiKey = ConfigStore.sttKey(appContext)
-        val usingLocalStt = cfg.useLocalStt && speech.local.isLocalSttReady()
-        if (!usingLocalStt && cfg.sttBaseUrl.isBlank()) {
-            appendItem(ChatRole.ERROR, "Set an OpenAI-compatible STT base URL in Settings, or download the on-device speech model.")
+        val sttPlan = app.ridevox.assistant.voice.SttRouter.plan(
+            engine = cfg.sttEngine,
+            useLocalStt = cfg.useLocalStt,
+            tinyReady = app.ridevox.assistant.voice.TinyAsrStore.isInstalled(appContext, cfg.tinyAsrPack),
+            parakeetReady = speech.local.isLocalSttReady(),
+            cloudConfigured = cfg.sttBaseUrl.isNotBlank(),
+        )
+        if (!sttPlan.canStart) {
+            appendItem(ChatRole.ERROR, sttPlan.blockReason ?: "Speech recognition is not configured.")
             return
         }
+        val usingLocalStt = sttPlan.engine != app.ridevox.assistant.voice.SttRouter.CLOUD
         if (headsetSessionActive) {
             val link = HeadsetAudioLink.acquire(appContext)
             if (link.isFailure) {
@@ -771,6 +778,10 @@ class AssistantController(
                 _state.update { it.copy(statusLine = if (usingLocalStt) "Transcribing locally…" else "Transcribing…") }
                 val transcript = withContext(Dispatchers.IO) {
                     speech.transcribe(cfg, apiKey, wav)
+                }
+                speech.lastSttNote?.let { note ->
+                    appendItem(ChatRole.TOOL_NOTE, note)
+                    _state.update { it.copy(statusLine = note) }
                 }
                 // A typed message can arrive while the recognizer is still finishing; its
                 // continuation must not reset busy/status or submit the stale transcript.

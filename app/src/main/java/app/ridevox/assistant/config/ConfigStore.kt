@@ -118,6 +118,10 @@ data class RidevoxConfig(
     val speakWhenLocked: Boolean = false,
     val useAndroidTtsFallback: Boolean = true,
     val useLocalStt: Boolean = true,
+    /** parakeet, tinyasr, or cloud. Blank on old installs follows [useLocalStt]. */
+    val sttEngine: String = "parakeet",
+    val tinyAsrPack: String = "en-ru-uk",
+    val tinyAsrLang: String = "en",
     val useLocalTts: Boolean = true,
     val preferKittenTts: Boolean = false,
     val localTtsSpeakerId: Int = 3,
@@ -201,6 +205,11 @@ object ConfigStore {
                 speakWhenLocked = j.optBoolean("speakWhenLocked", false),
                 useAndroidTtsFallback = j.optBoolean("useAndroidTtsFallback", true),
                 useLocalStt = j.optBoolean("useLocalStt", true),
+                sttEngine = j.optString("sttEngine", "").ifBlank {
+                    if (j.optBoolean("useLocalStt", true)) "parakeet" else "cloud"
+                },
+                tinyAsrPack = j.optString("tinyAsrPack", "en-ru-uk").ifBlank { "en-ru-uk" },
+                tinyAsrLang = j.optString("tinyAsrLang", "en").ifBlank { "en" },
                 useLocalTts = j.optBoolean("useLocalTts", true),
                 preferKittenTts = j.optBoolean("preferKittenTts", false),
                 localTtsSpeakerId = j.optInt("localTtsSpeakerId", 3),
@@ -275,6 +284,9 @@ object ConfigStore {
             put("speakWhenLocked", cfg.speakWhenLocked)
             put("useAndroidTtsFallback", cfg.useAndroidTtsFallback)
             put("useLocalStt", cfg.useLocalStt)
+            put("sttEngine", cfg.sttEngine.trim().ifBlank { if (cfg.useLocalStt) "parakeet" else "cloud" })
+            put("tinyAsrPack", cfg.tinyAsrPack.trim().ifBlank { "en-ru-uk" })
+            put("tinyAsrLang", cfg.tinyAsrLang.trim().ifBlank { "en" })
             put("useLocalTts", cfg.useLocalTts)
             put("preferKittenTts", cfg.preferKittenTts)
             put("localTtsSpeakerId", cfg.localTtsSpeakerId)

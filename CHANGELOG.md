@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 — 2026-12-31
+
+- Model catalog now treats unknown `/models` types such as `chat`, `model`, `llm`, and `language` as chat models. Embedding models stay out of the chat and vision lists. If nothing is classified as chat, the picker falls back to every non-embedding id.
+- Optional on-device TinyASR (Telegram) speech recognition. Language packs download on demand, default English, and a missing pack falls back to the existing STT path.
+
 ## 0.1.0 — 2026-12-30
 
 Hard fork of Sovervox `31c40569394393817dd560e5fd8a8bc5bfd5a0f2` as Ridevox.

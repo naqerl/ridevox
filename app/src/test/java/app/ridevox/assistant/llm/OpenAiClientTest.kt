@@ -130,6 +130,104 @@ class OpenAiClientTest {
     }
 
     @Test
+    fun parsesMagpieChatAndEmbeddingTypes() {
+        val raw = """
+            {
+              "data": [
+                {"id": "opencode-go/deepseek-v4.1-flash", "object": "model", "type": "chat"},
+                {"id": "opencode-go/qwen3-32b", "object": "model", "type": "chat"},
+                {"id": "opencode-go/text-embedding-3-small", "object": "model", "type": "embedding"},
+                {"id": "magpie-embed-v1", "object": "model", "type": "model"}
+              ]
+            }
+        """.trimIndent()
+        val cat = OpenAiClient().parseModelCatalog(raw)
+        assertEquals(listOf("opencode-go/deepseek-v4.1-flash", "opencode-go/qwen3-32b"), cat.chatModels)
+        assertFalse(cat.chatModels.any { it.contains("embed") })
+        assertFalse(cat.visionModels.any { it.contains("embed") })
+        assertEquals(
+            listOf(
+                "magpie-embed-v1",
+                "opencode-go/deepseek-v4.1-flash",
+                "opencode-go/qwen3-32b",
+                "opencode-go/text-embedding-3-small",
+            ),
+            cat.allIds,
+        )
+    }
+
+    @Test
+    fun parsesCatalogEntriesWithNoType() {
+        val raw = """
+            {
+              "data": [
+                {"id": "lfm3-1.7b-int4"},
+                {"id": "whisper-1"},
+                {"id": "tts-1"},
+                {"id": "nomic-embed-text"}
+              ]
+            }
+        """.trimIndent()
+        val cat = OpenAiClient().parseModelCatalog(raw)
+        assertEquals(listOf("lfm3-1.7b-int4"), cat.chatModels)
+        assertEquals(listOf("whisper-1"), cat.sttModels)
+        assertEquals(listOf("tts-1"), cat.ttsModels)
+        assertFalse(cat.chatModels.contains("nomic-embed-text"))
+    }
+
+    @Test
+    fun parsesOpenAiObjectModelEntriesWithoutType() {
+        val raw = """
+            {
+              "object": "list",
+              "data": [
+                {"id": "gpt-4o-mini", "object": "model", "created": 1686935002, "owned_by": "openai"},
+                {"id": "text-embedding-3-large", "object": "model", "created": 1686935002, "owned_by": "openai"}
+              ]
+            }
+        """.trimIndent()
+        val cat = OpenAiClient().parseModelCatalog(raw)
+        assertEquals(listOf("gpt-4o-mini"), cat.chatModels)
+        assertEquals(listOf("gpt-4o-mini"), cat.visionModels)
+        assertFalse(cat.chatModels.contains("text-embedding-3-large"))
+        assertEquals(listOf("gpt-4o-mini", "text-embedding-3-large"), cat.allIds)
+    }
+
+    @Test
+    fun unknownTypesStillClassifySpeechModelsById() {
+        val raw = """
+            {
+              "data": [
+                {"id": "local-chat", "type": "llm"},
+                {"id": "faster-whisper-large", "type": "language"},
+                {"id": "kokoro-82m", "type": "model"}
+              ]
+            }
+        """.trimIndent()
+        val cat = OpenAiClient().parseModelCatalog(raw)
+        assertEquals(listOf("local-chat"), cat.chatModels)
+        assertEquals(listOf("faster-whisper-large"), cat.sttModels)
+        assertEquals(listOf("kokoro-82m"), cat.ttsModels)
+    }
+
+    @Test
+    fun fallsBackToNonEmbeddingIdsWhenNoChatModelsRemain() {
+        val raw = """
+            {
+              "data": [
+                {"id": "nvidia/parakeet-tdt-0.6b-v3", "type": "asr"},
+                {"id": "tts-kokoro", "type": "tts"},
+                {"id": "text-embedding-3-small", "type": "embedding"}
+              ]
+            }
+        """.trimIndent()
+        val cat = OpenAiClient().parseModelCatalog(raw)
+        assertEquals(listOf("nvidia/parakeet-tdt-0.6b-v3", "tts-kokoro"), cat.chatModels)
+        assertEquals(listOf("nvidia/parakeet-tdt-0.6b-v3"), cat.sttModels)
+        assertEquals(listOf("tts-kokoro"), cat.ttsModels)
+    }
+
+    @Test
     fun normalizesBaseUrlWhenFullEndpointPathIsPasted() {
         assertEquals("http://192.168.1.2:8000/v1", OpenAiClient.normalizeBaseUrl("http://192.168.1.2:8000/v1/chat/completions"))
         assertEquals("http://192.168.1.2:8000/v1", OpenAiClient.normalizeBaseUrl("http://192.168.1.2:8000/v1/chat/completions/"))
